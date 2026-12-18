@@ -12,10 +12,31 @@ export default function App() {
   const [resistance, setResistance] = useState(3)
   const [activeTab, setActiveTab] = useState('Overview')
   const [question, setQuestion] = useState('')
-  const [asked, setAsked] = useState(false)
+  const [answer, setAnswer] = useState('')
+  const [loading, setLoading] = useState(false)
   const current = useMemo(() => voltage / resistance, [voltage, resistance])
   const tabs = ['Overview', 'Virtual Labs', 'My Progress']
-  const ask = () => { if (question.trim()) setAsked(true) }
+  const ask = async () => {
+    if (!question.trim() || loading) return
+    setLoading(true)
+    setAnswer('')
+    try {
+      const response = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question, voltage, resistance }),
+      })
+      if (!response.ok) throw new Error('AI service unavailable')
+      const data = await response.json()
+      setAnswer(data.answer || 'I could not generate an answer. Please try again.')
+    } catch {
+      setAnswer(question.toLowerCase().includes('resistance') || question.toLowerCase().includes('current')
+        ? 'Demo explanation: Ohm’s Law says I = V / R. When voltage stays constant, increasing resistance decreases current. Try moving the resistance slider to see it happen.'
+        : `Demo explanation: Current is voltage divided by resistance. With your current settings, I = ${voltage} V / ${resistance} Ω = ${current.toFixed(2)} A. Add a Gemini API key in Vercel to enable the live AI instructor.`)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return <div className="app-shell">
     <aside className="sidebar">
@@ -36,7 +57,7 @@ export default function App() {
             <div className="controls-grid"><div className="control"><div className="control-head"><label htmlFor="voltage">Voltage</label><output>{voltage} V</output></div><input id="voltage" type="range" min="1" max="24" value={voltage} onChange={e=>setVoltage(Number(e.target.value))}/><div className="range-labels"><span>1 V</span><span>24 V</span></div></div><div className="control"><div className="control-head"><label htmlFor="resistance">Resistance</label><output>{resistance} Ω</output></div><input id="resistance" type="range" min="1" max="12" value={resistance} onChange={e=>setResistance(Number(e.target.value))}/><div className="range-labels"><span>1 Ω</span><span>12 Ω</span></div></div></div>
             <div className="result-row"><div><span className="result-label">CALCULATED CURRENT</span><strong>{current.toFixed(2)} <small>A</small></strong></div><div className="formula"><span>OHM'S LAW</span><b>I = V / R</b><small>{voltage} ÷ {resistance} = {current.toFixed(2)} A</small></div><button className="reset-btn" onClick={()=>{setVoltage(9);setResistance(3)}} aria-label="Reset experiment"><RotateCcw size={17}/></button></div>
           </div>
-          <aside className="instructor-card" id="instructor"><div className="instructor-head"><div className="bot-avatar"><Bot size={22}/><span></span></div><div><strong>Your AI instructor</strong><span><i></i> READY TO HELP</span></div></div><div className="chat-body"><div className="ai-message"><span className="mini-spark"><Sparkles size={13}/></span><p>Hey, scientist! 👋 Welcome to your lab. I'm here to make tricky concepts feel simple.</p></div><div className="tip-box"><Lightbulb size={17}/><div><b>Try this experiment</b><p>Keep voltage constant and increase resistance. What happens to the current?</p></div></div>{asked && <div className="ai-message answer"><p>{question.toLowerCase().includes('resistance') || question.toLowerCase().includes('current') ? 'Great question! Ohm’s Law says I = V / R. When voltage stays constant, increasing resistance decreases current. Try moving the resistance slider to see it happen.' : 'That is a thoughtful question! In this starter demo, I can explain Ohm’s Law: current equals voltage divided by resistance (I = V / R). Explore the sliders to see the relationship in action.'}</p></div>}</div><div className="ask-box"><input value={question} onChange={e=>{setQuestion(e.target.value);setAsked(false)}} onKeyDown={e=>e.key==='Enter'&&ask()} placeholder="Ask about this experiment…"/><button onClick={ask} aria-label="Send question"><Play size={15} fill="currentColor"/></button></div><span className="demo-note">DEMO MODE · AI responses are currently rule-based</span></aside>
+          <aside className="instructor-card" id="instructor"><div className="instructor-head"><div className="bot-avatar"><Bot size={22}/><span></span></div><div><strong>Your AI instructor</strong><span><i></i> READY TO HELP</span></div></div><div className="chat-body"><div className="ai-message"><span className="mini-spark"><Sparkles size={13}/></span><p>Hey, scientist! 👋 Welcome to your lab. I'm here to make tricky concepts feel simple.</p></div><div className="tip-box"><Lightbulb size={17}/><div><b>Try this experiment</b><p>Keep voltage constant and increase resistance. What happens to the current?</p></div></div>{answer && <div className="ai-message answer"><p>{answer}</p></div>}{loading && <div className="ai-message answer"><p>Thinking through your experiment…</p></div>}</div><div className="ask-box"><input value={question} onChange={e=>{setQuestion(e.target.value);setAnswer('')}} onKeyDown={e=>e.key==='Enter'&&ask()} placeholder="Ask about this experiment…"/><button onClick={ask} aria-label="Send question"><Play size={15} fill="currentColor"/></button></div><span className="demo-note">DEMO MODE · AI responses are currently rule-based</span></aside>
         </section>
         <section className="section-heading experiments-heading"><div><div className="eyebrow">KEEP DISCOVERING</div><h2>More experiments</h2><p>Your next discovery is one click away.</p></div><button className="text-button" onClick={()=>setActiveTab('Virtual Labs')}>View all labs <ChevronRight size={16}/></button></section>
         <section className="experiment-list">{experiments.slice(1).map((experiment,index)=><article className="mini-experiment" key={experiment.name}><div className={index===0?'mini-icon cyan':'mini-icon purple'}><experiment.icon size={21}/></div><div className="mini-info"><span>{experiment.type} · {experiment.level}</span><h3>{experiment.name}</h3><p>{experiment.description}</p></div><span className="duration">{experiment.duration}</span><button className="arrow-button" aria-label={'Open '+experiment.name}><ChevronRight size={18}/></button></article>)}</section>
