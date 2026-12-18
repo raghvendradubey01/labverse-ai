@@ -12,7 +12,7 @@ LabVerse AI is an immersive, AI-assisted virtual science laboratory designed to 
 - Rule-based instructor demo that explains the relationship between voltage, resistance and current.
 - Responsive student dashboard and experiment discovery cards.
 
-> The instructor is currently a transparent rule-based demo, not a live generative AI integration. The 3D/AR/VR lab experiences are planned extensions and are not yet implemented.
+> The instructor now supports a secure Gemini API endpoint. Add `GEMINI_API_KEY` to the Vercel project environment variables to enable live AI responses. Without the key, the UI falls back to a clearly labelled demo explanation. The 3D/AR/VR lab experiences are planned extensions and are not yet implemented.
 
 ## Run locally
 
@@ -22,6 +22,8 @@ Requirements: Node.js 20+
 npm install
 npm run dev
 ```
+
+For live AI instructor responses, add `GEMINI_API_KEY` under **Vercel → Project Settings → Environment Variables**, then redeploy. Never put the key in a `VITE_` variable or commit it to GitHub.
 
 Create a production build:
 
